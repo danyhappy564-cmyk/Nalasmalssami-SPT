@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
+using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using Nalasmalssami.Util;
+using TMPro;
 using UnityEngine;
 
 namespace Nalasmalssami.Features
@@ -15,57 +16,25 @@ namespace Nalasmalssami.Features
     /// </summary>
     internal static class TagStyle
     {
-        private const int BoldFlag = 1; // TMPro.FontStyles.Bold
         private static readonly Color DarkText = new Color(0.07f, 0.07f, 0.07f, 1f);
-
-        private static FieldInfo _tagName;         // GridItemView.TagName (TMP 글자)
-        private static FieldInfo _tagColor;        // GridItemView._tagColor (Image 막대)
-        private static PropertyInfo _barColor;     // Graphic.color (막대)
-        private static PropertyInfo _textColor;    // Graphic.color (글자)
-        private static PropertyInfo _fontSize;     // TMP_Text.fontSize
-        private static PropertyInfo _fontSizeMax;  // TMP_Text.fontSizeMax (자동 크기일 때)
-        private static PropertyInfo _autoSize;     // TMP_Text.enableAutoSizing
-        private static PropertyInfo _fontStyle;    // TMP_Text.fontStyle (FontStyles 플래그)
-        private static PropertyInfo _margin;       // TMP_Text.margin (글자 칸 안쪽 여백: 왼·위·오른·아래)
 
         private sealed class Original
         {
             public Color Color;
             public float Size;
             public float SizeMax;
-            public int Style;
+            public FontStyles Style;
             public Vector4 Margin;
         }
 
         private static readonly Dictionary<int, Original> Originals = new Dictionary<int, Original>();
-        private static bool _errorLogged;
 
         public static string Enable()
         {
-            Type view = Reflect.Type("EFT.UI.DragAndDrop.GridItemView");
-            _tagName = Reflect.Field(view, "TagName");
-            _tagColor = Reflect.Field(view, "_tagColor");
-            _barColor = Reflect.Prop(_tagColor?.FieldType, "color");
-            Type text = _tagName?.FieldType;
-            _textColor = Reflect.Prop(text, "color");
-            _fontSize = Reflect.Prop(text, "fontSize");
-            _fontSizeMax = Reflect.Prop(text, "fontSizeMax");
-            _autoSize = Reflect.Prop(text, "enableAutoSizing");
-            _fontStyle = Reflect.Prop(text, "fontStyle");
-            _margin = Reflect.Prop(text, "margin");
-            MethodInfo updateTag = Reflect.Method(view, "UpdateTag");
-
-            string missing = Reflect.Missing(
-                ("GridItemView.UpdateTag", updateTag),
-                ("GridItemView.TagName", _tagName),
-                ("GridItemView._tagColor", _tagColor),
-                ("Graphic.color", _barColor),
-                ("TMP_Text.color", _textColor),
-                ("TMP_Text.fontSize", _fontSize),
-                ("TMP_Text.fontStyle", _fontStyle));
-            if (missing.Length > 0)
+            var updateTag = AccessTools.Method(typeof(GridItemView), nameof(GridItemView.UpdateTag));
+            if (updateTag == null)
             {
-                return "멤버를 찾지 못함: " + missing;
+                return "GridItemView.UpdateTag 를 찾지 못함";
             }
 
             Plugin.Harmony.Patch(updateTag, postfix: new HarmonyMethod(typeof(TagStyle), nameof(UpdateTagPostfix)));
@@ -75,13 +44,13 @@ namespace Nalasmalssami.Features
             return null;
         }
 
-        public static void UpdateTagPostfix(object __instance)
+        public static void UpdateTagPostfix(GridItemView __instance)
         {
             try
             {
-                object text = _tagName.GetValue(__instance);
-                object bar = _tagColor.GetValue(__instance);
-                if (Reflect.IsNull(text) || Reflect.IsNull(bar))
+                TextMeshProUGUI text = __instance.TagName;
+                var bar = __instance._tagColor;
+                if (text == null || bar == null)
                 {
                     return;
                 }
@@ -89,104 +58,84 @@ namespace Nalasmalssami.Features
                 Original original = Remember(text);
 
                 // ① 글자색: 막대 밝기(사람 눈 기준 가중치)로 판단
-                Color barColor = (Color)_barColor.GetValue(bar, null);
+                Color barColor = bar.color;
                 float brightness = 0.299f * barColor.r + 0.587f * barColor.g + 0.114f * barColor.b;
                 Color wantedColor = Settings.AutoContrast.Value && brightness > Settings.ContrastThreshold.Value
                     ? DarkText
                     : original.Color;
-                if ((Color)_textColor.GetValue(text, null) != wantedColor)
+                if (text.color != wantedColor)
                 {
-                    _textColor.SetValue(text, wantedColor, null);
+                    text.color = wantedColor;
                 }
 
                 // ② 크기: 자동 크기 글자면 최대 크기를, 아니면 크기를 배율만큼
                 float scale = Settings.TagFontScale.Value;
-                bool auto = _autoSize != null && (bool)_autoSize.GetValue(text, null);
-                if (auto && _fontSizeMax != null)
+                bool auto = text.enableAutoSizing;
+                if (auto)
                 {
-                    SetIfDifferent(_fontSizeMax, text, original.SizeMax * scale);
+                    if (Math.Abs(text.fontSizeMax - original.SizeMax * scale) > 0.01f)
+                    {
+                        text.fontSizeMax = original.SizeMax * scale;
+                    }
                 }
-                else
+                else if (Math.Abs(text.fontSize - original.Size * scale) > 0.01f)
                 {
-                    SetIfDifferent(_fontSize, text, original.Size * scale);
+                    text.fontSize = original.Size * scale;
                 }
 
-                // ③ 굵기: 1.1.4까지는 "끔 = 원래 값"이라 게임 원래 값이 굵게면 꺼도 굵게 남았다 → 3단계로 명확히
+                // ③ 굵기: '게임 기본'은 손대지 않고, '굵게'/'안 굵게'는 강제로 켜고 끔
                 string weight = Settings.TagWeight.Value;
-                int style = weight == Settings.WeightBold ? original.Style | BoldFlag
-                    : weight == Settings.WeightNormal ? original.Style & ~BoldFlag
+                FontStyles style = weight == Settings.WeightBold ? original.Style | FontStyles.Bold
+                    : weight == Settings.WeightNormal ? original.Style & ~FontStyles.Bold
                     : original.Style;
-                if (Convert.ToInt32(_fontStyle.GetValue(text, null)) != style)
+                if (text.fontStyle != style)
                 {
-                    _fontStyle.SetValue(text, Enum.ToObject(_fontStyle.PropertyType, style), null);
+                    text.fontStyle = style;
                 }
 
                 // ④ 위치: 여백으로 글자 칸만 민다(막대·폭 계산은 그대로 — 좌우 여백 합이 0이라 글자 폭도 안 변함)
-                if (_margin != null)
+                float x = Settings.TagOffsetX.Value;
+                float y = Settings.TagOffsetY.Value;
+                Vector4 margin = original.Margin + new Vector4(x, -y, -x, y);
+                if (text.margin != margin)
                 {
-                    float x = Settings.TagOffsetX.Value;
-                    float y = Settings.TagOffsetY.Value;
-                    Vector4 margin = original.Margin + new Vector4(x, -y, -x, y);
-                    if ((Vector4)_margin.GetValue(text, null) != margin)
-                    {
-                        _margin.SetValue(text, margin, null);
-                    }
+                    text.margin = margin;
                 }
 
                 if (Dbg.Limit("태그 글자 모양", 40))
                 {
-                    string tag = TagAccess.GetTagName(ItemOf(__instance));
+                    string tag = TagAccess.GetTagName(__instance.Item);
                     if (tag != null)
                     {
                         Dbg.Log("태그 글자 모양", $"'{tag}': 막대색=({barColor.r:0.00},{barColor.g:0.00},{barColor.b:0.00}) 밝기={brightness:0.00} " +
                                              $"→ {(wantedColor == DarkText ? "검은 글씨" : "원래 글씨")}, 크기={(auto ? "자동" : "고정")} x{scale:0.00}, " +
-                                             $"굵기={weight}(원래 굵게={(original.Style & BoldFlag) != 0}), 위치=({Settings.TagOffsetX.Value:0.#},{Settings.TagOffsetY.Value:0.#})");
+                                             $"굵기={weight}(원래 굵게={(original.Style & FontStyles.Bold) != 0}), 위치=({x:0.#},{y:0.#})");
                     }
                 }
             }
             catch (Exception e)
             {
-                if (!_errorLogged)
-                {
-                    _errorLogged = true;
-                    Plugin.Log.LogError("[태그 글자 모양] 오류(이후 생략): " + e);
-                }
+                Dbg.Error("태그 글자 모양", e);
             }
         }
 
-        private static PropertyInfo _item; // ItemView.Item
-
-        private static object ItemOf(object view)
+        private static Original Remember(TextMeshProUGUI text)
         {
-            _item = _item ?? Reflect.Prop(view.GetType(), "Item");
-            return _item?.GetValue(view, null);
-        }
-
-        private static Original Remember(object text)
-        {
-            int id = ((UnityEngine.Object)text).GetInstanceID();
+            int id = text.GetInstanceID();
             if (!Originals.TryGetValue(id, out Original original))
             {
                 original = new Original
                 {
-                    Color = (Color)_textColor.GetValue(text, null),
-                    Size = (float)_fontSize.GetValue(text, null),
-                    SizeMax = _fontSizeMax != null ? (float)_fontSizeMax.GetValue(text, null) : 0f,
-                    Style = Convert.ToInt32(_fontStyle.GetValue(text, null)),
-                    Margin = _margin != null ? (Vector4)_margin.GetValue(text, null) : Vector4.zero,
+                    Color = text.color,
+                    Size = text.fontSize,
+                    SizeMax = text.fontSizeMax,
+                    Style = text.fontStyle,
+                    Margin = text.margin,
                 };
                 Originals[id] = original;
             }
 
             return original;
-        }
-
-        private static void SetIfDifferent(PropertyInfo prop, object target, float value)
-        {
-            if (Math.Abs((float)prop.GetValue(target, null) - value) > 0.01f)
-            {
-                prop.SetValue(target, value, null);
-            }
         }
     }
 }
