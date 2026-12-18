@@ -60,7 +60,7 @@ namespace Nalasmalssami.Features
                 return "GridItemView.UpdateTag 를 찾지 못함";
             }
 
-            Plugin.Harmony.Patch(updateTag, postfix: new HarmonyMethod(typeof(HangulFont), nameof(UpdateTagPostfix)));
+            ModuleHooks.Patch(updateTag, postfix: new HarmonyMethod(typeof(HangulFont), nameof(UpdateTagPostfix)));
 
             Settings.FontFallback.SettingChanged += (_, __) =>
             {

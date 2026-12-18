@@ -64,10 +64,10 @@ namespace Nalasmalssami.Features
             // Show 앞(prefix): 입력 칸에 원래 태그 글자가 들어가기 "전에" 검사 규칙을 바꿔야
             // 이미 한글로 달린 태그를 다시 열었을 때도 지워지지 않는다.
             // Show 뒤(postfix): 게임 Show가 최대 글자 수를 자기 값으로 다시 정하므로 사용자 값은 그 뒤에 한 번 더 넣는다.
-            Plugin.Harmony.Patch(show, prefix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPrefix)),
+            ModuleHooks.Patch(show, prefix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPrefix)),
                 postfix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPostfix)));
-            Plugin.Harmony.Patch(save, prefix: new HarmonyMethod(typeof(HangulInput), nameof(SavePrefix)));
-            Plugin.Harmony.Patch(close, postfix: new HarmonyMethod(typeof(HangulInput), nameof(ClosePostfix)));
+            ModuleHooks.Patch(save, prefix: new HarmonyMethod(typeof(HangulInput), nameof(SavePrefix)));
+            ModuleHooks.Patch(close, postfix: new HarmonyMethod(typeof(HangulInput), nameof(ClosePostfix)));
 
             // 창이 열린 채로 F12에서 바꿔도 바로 적용
             Settings.OnChanged(() =>

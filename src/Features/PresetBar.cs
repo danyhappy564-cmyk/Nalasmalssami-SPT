@@ -47,8 +47,8 @@ namespace Nalasmalssami.Features
             }
 
             // 창 크기 조절(태그 색상 확장) 다음에 붙이도록 늦게 실행
-            Plugin.Harmony.Patch(show, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ShowPostfix)) { priority = Priority.Low });
-            Plugin.Harmony.Patch(close, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ClosePostfix)));
+            ModuleHooks.Patch(show, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ShowPostfix)) { priority = Priority.Low });
+            ModuleHooks.Patch(close, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ClosePostfix)));
 
             Settings.OnChanged(() =>
             {

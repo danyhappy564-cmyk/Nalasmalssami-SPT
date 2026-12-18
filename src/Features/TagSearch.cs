@@ -31,7 +31,7 @@ namespace Nalasmalssami.Features
                 return "StashSearchWindow.CheckItem 을 찾지 못함";
             }
 
-            Plugin.Harmony.Patch(check, postfix: new HarmonyMethod(typeof(TagSearch), nameof(CheckItemPostfix)));
+            ModuleHooks.Patch(check, postfix: new HarmonyMethod(typeof(TagSearch), nameof(CheckItemPostfix)));
             Settings.TagSearch.SettingChanged += (_, __) => RefreshOpenWindows();
             return null;
         }

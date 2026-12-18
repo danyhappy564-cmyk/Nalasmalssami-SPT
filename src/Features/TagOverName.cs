@@ -33,8 +33,8 @@ namespace Nalasmalssami.Features
             }
 
             // ResizeTag는 이 게임 판에서 UpdateTag 안에 합쳐져(인라인) 따로 패치하면 안 불릴 수 있다 → UpdateTag 뒤에서 예약
-            Plugin.Harmony.Patch(updateName, postfix: new HarmonyMethod(typeof(TagOverName), nameof(UpdateItemNamePostfix)));
-            Plugin.Harmony.Patch(updateTag, postfix: new HarmonyMethod(typeof(TagOverName), nameof(UpdateTagPostfix)));
+            ModuleHooks.Patch(updateName, postfix: new HarmonyMethod(typeof(TagOverName), nameof(UpdateItemNamePostfix)));
+            ModuleHooks.Patch(updateTag, postfix: new HarmonyMethod(typeof(TagOverName), nameof(UpdateTagPostfix)));
 
             Settings.HideNameWhenTagged.SettingChanged += (_, __) => GridRefresh.Request();
             return null;

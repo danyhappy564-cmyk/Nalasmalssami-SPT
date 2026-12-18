@@ -37,7 +37,7 @@ namespace Nalasmalssami.Features
                 return "GridItemView.UpdateTag 를 찾지 못함";
             }
 
-            Plugin.Harmony.Patch(updateTag, postfix: new HarmonyMethod(typeof(TagStyle), nameof(UpdateTagPostfix)));
+            ModuleHooks.Patch(updateTag, postfix: new HarmonyMethod(typeof(TagStyle), nameof(UpdateTagPostfix)));
             Settings.OnChanged(GridRefresh.Request,
                 Settings.AutoContrast, Settings.ContrastThreshold, Settings.TagFontScale, Settings.TagWeight,
                 Settings.TagOffsetX, Settings.TagOffsetY);

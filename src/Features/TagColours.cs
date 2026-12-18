@@ -57,7 +57,7 @@ namespace Nalasmalssami.Features
                 return "EditTagWindow.Show(TagComponent) 를 찾지 못함";
             }
 
-            Plugin.Harmony.Patch(show, postfix: new HarmonyMethod(typeof(TagColours), nameof(ShowPostfix)));
+            ModuleHooks.Patch(show, postfix: new HarmonyMethod(typeof(TagColours), nameof(ShowPostfix)));
             Enabled = true;
             Rebuild();
 
@@ -160,7 +160,7 @@ namespace Nalasmalssami.Features
                 return "TagColorsPanel.Show 를 찾지 못함";
             }
 
-            Plugin.Harmony.Patch(show,
+            ModuleHooks.Patch(show,
                 prefix: new HarmonyMethod(typeof(ColourPanelGuard), nameof(ShowPrefix)) { priority = Priority.Last },
                 postfix: new HarmonyMethod(typeof(ColourPanelGuard), nameof(ShowPostfix)));
             return null;
