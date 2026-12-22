@@ -7,6 +7,8 @@
 
 **Built for SPT 5.0**
 
+On SPT 4.1, use the [previous release (1.1.5)](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/releases/tag/1.1.5). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/tree/refs/heads/4.1).
+
 Lets you type Korean in item tags, and makes tags easier to read, color and search. Client only, no server mod.
 
 **Changelog** lives in the [`changelog/`](changelog/) folder. Per-release summaries: [Releases](../../releases).

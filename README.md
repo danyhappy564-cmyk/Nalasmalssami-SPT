@@ -5,6 +5,8 @@
 
 # 나랏말싸미 (Nalasmalssami) — SPT 5.0 아이템 태그 한글 입력 모드
 
+SPT 4.1을 쓰시면 [이전 판(1.1.5)](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/releases/tag/1.1.5)을 받으십시오. 소스는 [`4.1` 브랜치](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/tree/refs/heads/4.1)에 있습니다.
+
 **현재 기준 SPT 5.0**
 
 ---
