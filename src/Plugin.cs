@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using BepInEx;
-using BepInEx.Bootstrap;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Nalasmalssami.Features;
 
@@ -13,33 +13,33 @@ namespace Nalasmalssami
     /// + "태그를 이름 위에"(FalconPilot/spt-tag-over-name, MIT)
     /// + "태그 색상 확장"(acidphantasm/acidphantasm-moretagcolours, MIT) 기능을 함께 담았다.
     ///
-    /// 게임 타입은 전부 이름(리플렉션)으로 찾는다 — 게임이 업데이트되어 이름이 바뀌면
-    /// 해당 기능만 꺼지고 로그에 남는다(게임은 정상 동작).
+    /// 기능마다 따로 켠다 — 게임이 바뀌어 하나가 실패해도 그 기능만 꺼지고 로그에 남는다.
     /// </summary>
     [BepInPlugin(Guid, "나랏말싸미 (Nalasmalssami)", Version)]
-    // 원본 모드가 있으면 먼저 로드되게 해서, Awake에서 설치 여부를 확실히 알 수 있게 한다.
+    // 원본 모드가 있으면 먼저 로드되게 해서, Load에서 설치 여부를 확실히 알 수 있게 한다.
     [BepInDependency(Compat.TagOverNameGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Compat.MoreTagColoursGuid, BepInDependency.DependencyFlags.SoftDependency)]
-    public class Plugin : BaseUnityPlugin
+    public class Plugin : BasePlugin
     {
         public const string Guid = "com.rf.nalasmalssami";
-        public const string Version = "1.1.5";
+        public const string Version = "2.0.0";
 
-        internal static ManualLogSource Log;
+        internal static new ManualLogSource Log;
         internal static Harmony Harmony;
 
         /// <summary>기능 이름 → "켜짐" 또는 실패 이유 (상태 기록용)</summary>
         internal static readonly Dictionary<string, string> FeatureStatus = new Dictionary<string, string>();
 
-        private void Awake()
+        private static bool _dumpPending;
+
+        public override void Load()
         {
-            Log = Logger;
+            Log = base.Log;
             Harmony = new Harmony(Guid);
 
-            Compat.Detect(Chainloader.PluginInfos.ContainsKey);
+            Compat.Detect(IL2CPPChainloader.Instance.Plugins.ContainsKey);
             Settings.Init(Config);
 
-            // 기능마다 따로 켠다 — 하나가 실패해도 나머지는 동작한다.
             TryEnable("한글 입력", HangulInput.Enable);
             TryEnable("한글 글꼴 보강", HangulFont.Enable);
             TryEnable("색 선택 창 안전장치", ColourPanelGuard.Enable);
@@ -72,16 +72,16 @@ namespace Nalasmalssami
                 Util.Dbg.ResetLimits();
                 Log.LogInfo(Settings.DebugLog.Value ? "[디버그] 디버그 로그 켜짐" : "[디버그] 디버그 로그 꺼짐");
             };
+            // 이 안에서 바로 false로 되돌리면 F12 창이 다시 true로 써서 기록이 여러 번 찍힌다 → 다음 프레임에 한 번만
             Settings.DumpState.SettingChanged += (_, __) =>
             {
-                // 1.1.1: 이 안에서 바로 false로 되돌리면 F12 창이 다시 true로 써서 기록이 여러 번 찍혔다 →
-                // 다음 프레임(Update)에 한 번만 기록하고 끈다.
                 if (Settings.DumpState.Value)
                 {
                     _dumpPending = true;
                 }
             };
 
+            PluginRunner.Start(this, update: OnUpdate);
             Log.LogInfo($"나랏말싸미 {Version} 로드 완료.");
             if (Settings.DebugLog.Value)
             {
@@ -89,21 +89,27 @@ namespace Nalasmalssami
             }
         }
 
-        private static bool _dumpPending;
-
-        private void Update()
+        private static void OnUpdate()
         {
-            if (_dumpPending)
+            try
             {
-                _dumpPending = false;
-                DebugDump.Write();
-                Settings.DumpState.Value = false; // 1회용 스위치
-            }
+                if (_dumpPending)
+                {
+                    _dumpPending = false;
+                    DebugDump.Write();
+                    Settings.DumpState.Value = false; // 1회용 스위치
+                }
 
-            HangulInput.Tick();
-            PresetBar.Tick();
-            GridRefresh.Tick();
-            HangulFont.Tick();
+                HangulInput.Tick();
+                PresetBar.Tick();
+                GridRefresh.Tick();
+                HangulFont.Tick();
+                TagOverName.Tick();
+            }
+            catch (Exception e)
+            {
+                Util.Dbg.Error("매 프레임 처리", e);
+            }
         }
 
         private static void TryEnable(string name, Func<string> enable)

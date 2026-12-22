@@ -3,20 +3,20 @@
   <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/English-Read%20in%20English-6e7681?style=for-the-badge"></a>
 </p>
 
-# 나랏말싸미 (Nalasmalssami) — SPT 4.1 아이템 태그 한글 입력 모드
+# 나랏말싸미 (Nalasmalssami) — SPT 5.0 아이템 태그 한글 입력 모드
+
+SPT 4.1을 쓰시면 [이전 판(1.1.5)](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/releases/tag/1.1.5)을 받으십시오. 소스는 [`4.1` 브랜치](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/tree/refs/heads/4.1)에 있습니다.
+
+**현재 기준 SPT 5.0**
 
 ---
 
 ### ⚠️ IMPORTANT NOTICE / DISCLAIMER
 
-**Original Works:**
-
-1. **FalconPilot** — SPT Tag over name
-   - Repository: [FalconPilot/spt-tag-over-name](https://github.com/FalconPilot/spt-tag-over-name)
-2. **acidphantasm** — More Tag Colours
-   - Repository: [acidphantasm/acidphantasm-moretagcolours](https://github.com/acidphantasm/acidphantasm-moretagcolours)
-
-- **License:** 나랏말싸미 MIT (Copyright (c) 2026 R_F). 가져온 코드의 원본도 둘 다 MIT — FalconPilot (c) 2026, acidphantasm (c) 2025. 원문은 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)
+**Original Author:** FalconPilot (SPT Tag over name) / acidphantasm (More Tag Colours)
+**Original Repository:** spt-tag-over-name / acidphantasm-moretagcolours
+**Original Link:** https://github.com/FalconPilot/spt-tag-over-name / https://github.com/acidphantasm/acidphantasm-moretagcolours
+**License notation:** 나랏말싸미 MIT (Copyright (c) 2026 R_F). 가져온 코드의 원본도 둘 다 MIT — FalconPilot (c) 2026, acidphantasm (c) 2025. 원문은 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)
 
 1. **Reflection & Take-Downs:** I deeply reflect on the ECOT incident. As an AI-assisted "vibe coder," I will immediately delete files if the original authors ask.
 2. **No Re-Distribution:** These ported builds are unverified, temporary fixes. Please do NOT re-upload or share them anywhere else.
@@ -28,7 +28,15 @@
 
 ## 변경 이력
 
-전체 변경 이력 10개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
+- 2026-12-11 19:20 — 2.0.0. SPT 5.0에서 동작하도록 옮겼습니다. 기능·F12 설정은 1.1.5와 같습니다. 새 게임은 태그 창을 열 때 최대 글자 수를 스스로 다시 정하므로, `최대 글자 수` 설정을 창이 열린 뒤에 한 번 더 적용합니다. `한글 태그 입력 허용`을 꺼도 새 게임의 기본 규칙이 한글을 허용하므로 한글은 그대로 써집니다(특수 문자만 걸러짐).
+- 2026-10-12 02:27 — 1.1.5. ① **태그 글자가 굵었다 얇았다 바뀌던 문제** 수정: 아이템을 옮기면 얇아지고 메인 메뉴를 다녀오면 다시 두꺼워졌는데, 이건 굵게 설정이 아니라 한글 태그를 그리는 글꼴이 그때그때 달라져서였습니다(아이템 이름이 숨겨지기 전이면 이름 글자의 테두리 있는 모양, 숨겨진 뒤면 테두리 없는 한글 글꼴). 이제 F12 `태그 한글 모양` 설정 하나로만 정해집니다(기본: 깔끔하게, 테두리 없음). ② **굵게를 꺼도 굵게 보이던 문제**: 위 원인 + "끔 = 게임 원래 값"이었던 탓이라, `게임 기본 / 굵게 / 안 굵게` 세 가지로 바꿨습니다. ③ **태그 글자 위치 조절** 추가(좌우·위아래 픽셀, 막대는 그대로).
+- 2026-10-10 22:07 — 1.1.4 릴리즈. 인벤토리 칸 한글 태그가 잘 보이는 것을 확인했습니다(제작자 인게임 테스트). 릴리즈 노트: [GitHub용](changelog/RELEASE_NOTES_v1.1.4.md) · [아카라이브용](changelog/RELEASE_NOTES_v1.1.4_arca.txt)
+- 2026-10-10 21:58 — 1.1.4. 1.1.2 로그를 보니 태그 글꼴을 한글 글꼴(NotoSans-Korean)로 바꿔도 안 보였습니다. 그래서 글꼴 문제가 아니라고 판단했습니다. 새 추정: 한글 글꼴은 영어 글꼴보다 키가 커서 납작한 태그 칸에 세로로 안 들어가고, 게임이 "칸에 안 들어가는 줄은 숨김"으로 설정해 둬서 통째로 사라진 것입니다. 가로 길이는 칸과 상관없이 계산되기 때문에 막대만 글자 수만큼 늘어났습니다. 한글 태그일 때만 "넘쳐도 그냥 그림"으로 바꿉니다. 영어 태그는 원래 설정 그대로입니다.
+- 2026-10-10 21:54 — 1.1.3. 1.1.2로도 칸 태그 한글이 여전히 안 보인다는 제보에 따른 두 번째 시도. 같은 칸의 아이템 이름이 한글로 잘 보이면, 그 이름 글자의 글꼴과 재질(글자를 그리는 방식)을 태그 글자에 그대로 빌려 씁니다. 1.1.2는 "태그 글꼴에 한글이 들어 있다"고 판단되면 아무것도 하지 않았는데, 그 판단이 틀렸을 수 있어서입니다. 또 한글 태그가 처음 보일 때 태그 글자와 이름 글자의 상태(글꼴, 재질, 글자별로 그려지는지)를 LogOutput.log에 `[정밀 검사]` 줄로 한 번 남깁니다.
+- 2026-10-10 21:10 — 1.1.2. 인벤토리 칸의 태그에서 **한글만 안 보이던 문제** 수정 시도. 태그 창 입력·저장, 아이템 상세 창은 정상이었고 칸에서만 글자가 비었습니다(막대 길이는 글자 수만큼 늘어남). 칸의 태그 글꼴이 한글을 직접 갖고 있지 않으면, 한글 태그일 때만 한글이 든 글꼴(아이템 이름 칸 글꼴 등)로 바꿔 끼웁니다. 영어 태그는 원래 글꼴 그대로입니다. 또 "지금 상태 기록"을 한 번 눌렀는데 여러 번 찍히던 문제도 고쳤습니다.
+- 2026-10-10 17:24 — 1.1.1. F12에 **디버그 로그**와 **지금 상태 기록 (1회)** 추가(0. 정보). 문제가 생겼을 때 태그 창 열기·글자 입력(조합 중 글자 포함)·저장·글꼴·프리셋 버튼 위치·태그 검색·글자 모양 판단이 LogOutput.log에 남아서 원인을 바로 찾을 수 있게 함. 게임 동작은 바뀐 것 없음.
+- 2026-10-10 16:52 — 1.1.0. 기능 4개 추가: ① 밝은 색 태그(노랑·밝은 회색 등)는 글자를 검게 바꿔서 잘 보이게 ② 태그 창에 자주 쓰는 태그 버튼(누르면 글자·색이 바로 들어감) ③ 창고 검색(돋보기)에서 태그 글자로도 찾기, `#`을 붙이면 태그만 ④ 아이템 칸 태그 글자 크기·굵게 조절. 모두 F12에서 바로 적용.
+- 2026-10-10 16:38 — 1.0.0 첫 버전. 태그 입력 칸에서 한글이 바로 지워지던 문제를 고침(게임이 허용 문자 목록에 없는 글자를 지우는데, 그 목록에 한글을 추가). 한글이 네모로 보일 때 쓸 예비 글꼴, 조합 중인 마지막 글자 살리기, 입력기 강제 켜기를 넣음. "태그를 이름 위에"·"태그 색상 확장" 기능을 같이 넣고, F12에서 바꾸면 인벤토리를 다시 열지 않아도 바로 적용되게 함.
 
 ---
 
@@ -57,7 +65,7 @@
 
 ## 설치
 
-1. `Nalasmalssami-1.1.5.zip`을 SPT 폴더(`E:\SPT 4.1`)에 풀기 → `BepInEx\plugins\Nalasmalssami\Nalasmalssami.dll`
+1. `Nalasmalssami-2.0.0.zip`을 SPT 폴더에 풀기 → `BepInEx\plugins\Nalasmalssami\Nalasmalssami.dll`
 2. 서버 모드는 없습니다(클라이언트 전용).
 
 ## F12 설정 (바꾸면 바로 적용)
@@ -67,7 +75,7 @@
 | 0. 정보 | 원본 모드 감지 | — | 원본 두 모드 설치 여부(읽기 전용) |
 | | 디버그 로그 | 끔 | 켜면 동작 하나하나를 LogOutput.log에 `[디버그]` 줄로 기록. 제보할 때만 켜기 |
 | | 지금 상태 기록 (1회) | 끔 | 체크하면 기능별 켜짐/실패·설정값·입력기·열린 창 상태를 한 번 기록하고 자동으로 꺼짐 |
-| 1. 한글 입력 | 한글 태그 입력 허용 | 켬 | 끄면 게임 기본 규칙 |
+| 1. 한글 입력 | 한글 태그 입력 허용 | 켬 | 끄면 게임 기본 규칙(이 게임은 기본 규칙도 한글을 허용) |
 | | 허용 문자 범위 | 한글 | `한글` / `한글 + 일본어·한자` / `모든 문자`(제어 문자만 제외) |
 | | 최대 글자 수 | 0 | 0 = 게임 기본, 최대 64 |
 | | 입력기(IME) 강제 켜기 | 켬 | 태그 칸에 커서가 있을 때만 |
@@ -113,11 +121,11 @@
 
 ## 검증 상태
 
-- `dotnet build` 성공 (경고 0) — 리눅스 컨테이너, BepInEx 5.4.23.2 + Unity 2021.3 참조.
-- 게임 클래스·멤버 이름은 SPT 4.1 `Assembly-CSharp.dll` 디컴파일로 대조.
+- 2.0.0: SPT 5.0 참조로 빌드 성공(오류 0), 게임 클래스·멤버 이름은 SPT 5.0 게임 디컴파일로 대조. 자동 레이드 시험으로 태그 창 한글 입력·저장, 최대 글자 수, 태그 색, 프리셋, 태그 검색을 확인.
+- 1.x: BepInEx 5 참조로 빌드(경고 0), 당시 게임 디컴파일로 클래스·멤버 이름 대조.
 - 허용 문자 정규식은 게임 플래그 조합 2,000가지로 패턴 오류 0건, 한글(입력 중 낱자 포함) 통과를 확인.
 - 1.1.0 추가분: 게임 멤버 이름(저장 버튼·색 선택 칸·창고 검색 `CheckItem` 등) 디컴파일 대조, 프리셋 목록 해석·대비 기준 계산 테스트.
-- 1.1.1 인게임 확인(사용자 테스트): 한글 입력·저장, 아이템 상세 창의 한글 태그, 나머지 기능은 정상 동작. 인벤토리 칸 태그의 한글만 안 보임 → 1.1.2 글꼴 교체로도 안 보임(사용자 확인) → 1.1.3 정밀 검사 로그 추가 → 1.1.2 로그로 글꼴 문제 아님 확인 → 1.1.4에서 칸 넘침 방식 변경 → **인게임 확인: 칸 태그 한글 정상 표시**(제작자 테스트, 짧은 태그·긴 태그 모두). 1.1.5 변경분(굵기 고정·모양·위치 설정)은 아직 인게임 미확인.
+- 1.1.1 인게임 확인(사용자 테스트): 한글 입력·저장, 아이템 상세 창의 한글 태그, 나머지 기능은 정상 동작. 인벤토리 칸 태그의 한글만 안 보임 → 1.1.2 글꼴 교체로도 안 보임(사용자 확인) → 1.1.3 정밀 검사 로그 추가 → 1.1.2 로그로 글꼴 문제 아님 확인 → 1.1.4에서 칸 넘침 방식 변경 → **인게임 확인: 칸 태그 한글 정상 표시**(제작자 테스트, 짧은 태그·긴 태그 모두).
 
 ## 문제가 생겼을 때 (제보 방법)
 
@@ -130,13 +138,11 @@
 ## 직접 빌드
 
 ```
-dotnet build -c Release            # 기본 SPT 경로: E:\SPT 4.1
-dotnet build -c Release -p:SPTPath="D:\SPT"
+dotnet build -c Release
 ```
 
-빌드하면 `BepInEx\plugins\Nalasmalssami\`에 바로 복사되고 `release\Nalasmalssami-1.1.5.zip`이 만들어집니다.
-게임 어셈블리(`Assembly-CSharp`, TextMeshPro)는 참조하지 않고 이름으로 찾습니다 — 게임 업데이트로 이름이 바뀌면
-그 기능만 꺼지고 로그에 남습니다.
+게임 참조는 SPT NuGet 패키지에서 받으므로 게임 설치본이 없어도 빌드됩니다(.NET SDK 10 필요).
+빌드하면 `release\Nalasmalssami-2.0.0.zip`이 만들어집니다. 게임 폴더에 자동으로 복사하지 않습니다.
 
 ## 크레딧
 

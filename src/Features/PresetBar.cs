@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
+using EFT.InventoryLogic;
+using EFT.UI;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Nalasmalssami.Util;
 using UnityEngine;
-using UnityEngine.Events;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Nalasmalssami.Features
@@ -24,24 +26,10 @@ namespace Nalasmalssami.Features
         private const float Gap = 4f;
         private const float Margin = 6f;
 
-        private static FieldInfo _saveButton;   // EditTagWindow._saveButtonSpawner (DefaultUIButton)
-        private static FieldInfo _tagInput;     // EditTagWindow._tagInput
-        private static FieldInfo _colorsPanel;  // EditTagWindow._colorsPanel (TagColorsPanel)
-        private static FieldInfo _cells;        // TagColorsPanel._cells (ColorView[])
-        private static MethodInfo _colorSelected; // EditTagWindow.ColorSelectedHandler(ColorView, int)
-        private static MethodInfo _save;        // EditTagWindow.Save()
-        private static FieldInfo _onClick;      // DefaultUIButton.OnClick (UnityEvent)
-        private static MethodInfo _setRawText;  // DefaultUIButton.SetRawText(string, int)
-        private static FieldInfo _headerLabel;  // DefaultUIButton._headerLabel (TMP)
-        private static PropertyInfo _preferredWidth; // TMP_Text.preferredWidth
-        private static PropertyInfo _inputText; // TMP_InputField.text
-        private static PropertyInfo _inputLimit;// TMP_InputField.characterLimit
-        private static Type _layoutElement;     // UnityEngine.UI.LayoutElement
-        private static PropertyInfo _ignoreLayout;
-
         private static GameObject _bar;
-        private static Component _barWindow;
-        private static readonly List<(RectTransform rect, object button)> Buttons = new List<(RectTransform, object)>();
+        private static EditTagWindow _barWindow;
+        private static readonly List<(RectTransform Rect, DefaultUIButton Button)> Buttons = new List<(RectTransform, DefaultUIButton)>();
+        private static readonly Il2CppStructArray<Vector3> Corners = new Il2CppStructArray<Vector3>(4);
 
         private struct Preset
         {
@@ -51,51 +39,20 @@ namespace Nalasmalssami.Features
 
         public static string Enable()
         {
-            Type window = Reflect.Type("EFT.UI.EditTagWindow");
-            Type tagComponent = Reflect.Type("EFT.InventoryLogic.TagComponent");
-            Type button = Reflect.Type("EFT.UI.DefaultUIButton");
-            Type panel = Reflect.Type("EFT.UI.TagColorsPanel");
-            Type input = Reflect.Type("EFT.UI.ValidationInputField");
-
-            _saveButton = Reflect.Field(window, "_saveButtonSpawner");
-            _tagInput = Reflect.Field(window, "_tagInput");
-            _colorsPanel = Reflect.Field(window, "_colorsPanel");
-            _cells = Reflect.Field(panel, "_cells");
-            _colorSelected = Reflect.MethodByArity(window, "ColorSelectedHandler", 2);
-            _save = Reflect.Method(window, "Save");
-            _onClick = Reflect.Field(button, "OnClick");
-            _setRawText = Reflect.MethodByArity(button, "SetRawText", 2);
-            _headerLabel = Reflect.Field(button, "_headerLabel");
-            _preferredWidth = Reflect.Prop(_headerLabel?.FieldType, "preferredWidth");
-            _inputText = Reflect.Prop(input, "text");
-            _inputLimit = Reflect.Prop(input, "characterLimit");
-            _layoutElement = Reflect.Type("UnityEngine.UI.LayoutElement");
-            _ignoreLayout = Reflect.Prop(_layoutElement, "ignoreLayout");
-
-            MethodInfo show = Reflect.Method(window, "Show", tagComponent);
-            MethodInfo close = Reflect.Method(window, "Close");
-
-            string missing = Reflect.Missing(
-                ("EditTagWindow.Show(TagComponent)", show),
-                ("EditTagWindow.Close", close),
-                ("EditTagWindow._saveButtonSpawner", _saveButton),
-                ("EditTagWindow._tagInput", _tagInput),
-                ("EditTagWindow.Save", _save),
-                ("DefaultUIButton.OnClick", _onClick),
-                ("DefaultUIButton.SetRawText", _setRawText),
-                ("TMP_InputField.text", _inputText));
-            if (missing.Length > 0)
+            var show = AccessTools.Method(typeof(EditTagWindow), nameof(EditTagWindow.Show), new[] { typeof(TagComponent) });
+            var close = AccessTools.Method(typeof(EditTagWindow), nameof(EditTagWindow.Close));
+            if (show == null || close == null)
             {
-                return "멤버를 찾지 못함: " + missing;
+                return "EditTagWindow.Show/Close 를 찾지 못함";
             }
 
             // 창 크기 조절(태그 색상 확장) 다음에 붙이도록 늦게 실행
-            Plugin.Harmony.Patch(show, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ShowPostfix)) { priority = Priority.Low });
-            Plugin.Harmony.Patch(close, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ClosePostfix)));
+            ModuleHooks.Patch(show, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ShowPostfix)) { priority = Priority.Low });
+            ModuleHooks.Patch(close, postfix: new HarmonyMethod(typeof(PresetBar), nameof(ClosePostfix)));
 
             Settings.OnChanged(() =>
             {
-                if (_barWindow != null && !Reflect.IsNull(_barWindow))
+                if (_barWindow != null)
                 {
                     Build(_barWindow);
                 }
@@ -103,11 +60,11 @@ namespace Nalasmalssami.Features
             return null;
         }
 
-        public static void ShowPostfix(object __instance)
+        public static void ShowPostfix(EditTagWindow __instance)
         {
             try
             {
-                Build(__instance as Component);
+                Build(__instance);
             }
             catch (Exception e)
             {
@@ -116,15 +73,15 @@ namespace Nalasmalssami.Features
             }
         }
 
-        public static void ClosePostfix(object __instance)
+        public static void ClosePostfix(EditTagWindow __instance)
         {
-            if (ReferenceEquals(__instance, _barWindow))
+            if (_barWindow != null && __instance != null && _barWindow.Pointer == __instance.Pointer)
             {
                 Destroy();
             }
         }
 
-        private static void Build(Component window)
+        private static void Build(EditTagWindow window)
         {
             Destroy();
             if (window == null || !Settings.PresetsEnabled.Value)
@@ -133,7 +90,7 @@ namespace Nalasmalssami.Features
             }
 
             List<Preset> presets = Parse(Settings.Presets.Value);
-            Component template = _saveButton.GetValue(window) as Component;
+            DefaultUIButton template = window._saveButtonSpawner;
             Transform parent = window.transform.parent;
             if (presets.Count == 0 || template == null || parent == null)
             {
@@ -141,28 +98,26 @@ namespace Nalasmalssami.Features
             }
 
             _barWindow = window;
-            _bar = new GameObject("Nalasmalssami_TagPresets", typeof(RectTransform));
+            _bar = new GameObject("Nalasmalssami_TagPresets");
+            _bar.AddComponent<RectTransform>();
             _bar.transform.SetParent(parent, false);
             _bar.transform.SetSiblingIndex(window.transform.GetSiblingIndex() + 1);
-            if (_layoutElement != null && _ignoreLayout != null)
-            {
-                // 부모에 자동 배치(LayoutGroup)가 있어도 우리 줄은 건드리지 않게
-                _ignoreLayout.SetValue(_bar.AddComponent(_layoutElement), true, null);
-            }
+            // 부모에 자동 배치(LayoutGroup)가 있어도 우리 줄은 건드리지 않게
+            _bar.AddComponent<LayoutElement>().ignoreLayout = true;
 
             foreach (Preset preset in presets)
             {
                 GameObject go = Object.Instantiate(template.gameObject, _bar.transform, false);
                 go.name = "Preset_" + preset.Text;
                 go.SetActive(true);
-                object button = go.GetComponent(template.GetType());
-                _setRawText.Invoke(button, new object[] { preset.Text, ButtonFontSize });
+                DefaultUIButton button = go.GetComponent<DefaultUIButton>();
+                button.SetRawText(preset.Text, ButtonFontSize);
 
                 // 복제본의 클릭 이벤트는 비어 있다(실행 중 붙인 저장 처리기는 복제되지 않음). 혹시 몰라 비우고 우리 것만.
-                var onClick = (UnityEvent)_onClick.GetValue(button);
-                onClick.RemoveAllListeners();
+                button.OnClick.RemoveAllListeners();
                 Preset captured = preset;
-                onClick.AddListener(() => OnPresetClicked(window, captured));
+                EditTagWindow w = window;
+                button.OnClick.AddListener(new Action(() => OnPresetClicked(w, captured)));
 
                 var rect = go.GetComponent<RectTransform>();
                 rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
@@ -171,7 +126,7 @@ namespace Nalasmalssami.Features
             }
 
             Layout();
-            Dbg.Log("태그 프리셋", $"버튼 {Buttons.Count}개 만듦 — 복제 원본={template.GetType().Name} '{template.name}', " +
+            Dbg.Log("태그 프리셋", $"버튼 {Buttons.Count}개 만듦 — 복제 원본='{template.name}', " +
                               $"부모='{parent.name}', 창 순서={window.transform.GetSiblingIndex()}, {DescribeState()}");
         }
 
@@ -180,10 +135,15 @@ namespace Nalasmalssami.Features
         {
             if (_bar == null)
             {
+                if (_barWindow != null || Buttons.Count > 0)
+                {
+                    Destroy();
+                }
+
                 return;
             }
 
-            if (Reflect.IsNull(_barWindow) || !_barWindow.gameObject.activeInHierarchy)
+            if (_barWindow == null || !_barWindow.gameObject.activeInHierarchy)
             {
                 Destroy(); // 창이 Close 없이 사라진 경우
                 return;
@@ -203,7 +163,7 @@ namespace Nalasmalssami.Features
 
             float maxWidth = Mathf.Max(windowRect.rect.width, 120f);
             float x = 0f, y = 0f, rowHeight = 0f;
-            foreach ((RectTransform rect, object button) in Buttons)
+            foreach ((RectTransform rect, DefaultUIButton button) in Buttons)
             {
                 if (rect == null)
                 {
@@ -231,21 +191,20 @@ namespace Nalasmalssami.Features
             barRect.pivot = new Vector2(0f, above ? 0f : 1f);
             barRect.sizeDelta = new Vector2(maxWidth, y + rowHeight);
 
-            var corners = new Vector3[4]; // 0 왼쪽아래, 1 왼쪽위, 2 오른쪽위, 3 오른쪽아래 (월드 좌표)
-            windowRect.GetWorldCorners(corners);
-            Vector3 anchor = above ? corners[1] : corners[0];
+            windowRect.GetWorldCorners(Corners); // 0 왼쪽아래, 1 왼쪽위, 2 오른쪽위, 3 오른쪽아래 (월드 좌표)
+            Vector3 anchor = above ? Corners[1] : Corners[0];
             float offset = Margin * windowRect.lossyScale.y;
             barRect.position = anchor + new Vector3(0f, above ? offset : -offset, 0f);
         }
 
-        private static float LabelWidth(object button)
+        private static float LabelWidth(DefaultUIButton button)
         {
             try
             {
-                object label = _headerLabel?.GetValue(button);
-                if (!Reflect.IsNull(label) && _preferredWidth != null)
+                var label = button == null ? null : button._headerLabel;
+                if (label != null)
                 {
-                    return (float)_preferredWidth.GetValue(label, null);
+                    return label.preferredWidth;
                 }
             }
             catch
@@ -256,38 +215,38 @@ namespace Nalasmalssami.Features
             return 60f;
         }
 
-        private static void OnPresetClicked(Component window, Preset preset)
+        private static void OnPresetClicked(EditTagWindow window, Preset preset)
         {
             try
             {
-                object input = _tagInput.GetValue(window);
-                if (Reflect.IsNull(input))
+                ValidationInputField input = window == null ? null : window._tagInput;
+                if (input == null)
                 {
                     return;
                 }
 
                 string text = preset.Text;
-                int limit = _inputLimit != null ? (int)_inputLimit.GetValue(input, null) : 0;
+                int limit = input.characterLimit;
                 if (limit > 0 && text.Length > limit)
                 {
                     text = text.Substring(0, limit);
                 }
 
-                _inputText.SetValue(input, text, null); // 입력 칸 검사(한글 허용 규칙)와 글자 수 표시도 같이 갱신됨
-                Dbg.Log("태그 프리셋", $"'{preset.Text}' 누름 → 입력 칸='{_inputText.GetValue(input, null)}', 색번호={(preset.ColorIndex >= 0 ? (preset.ColorIndex + 1).ToString() : "그대로")}, 바로 저장={Settings.PresetInstantSave.Value}");
+                input.text = text; // 입력 칸 검사(한글 허용 규칙)와 글자 수 표시도 같이 갱신됨
+                Dbg.Log("태그 프리셋", $"'{preset.Text}' 누름 → 입력 칸='{input.text}', 색번호={(preset.ColorIndex >= 0 ? (preset.ColorIndex + 1).ToString() : "그대로")}, 바로 저장={Settings.PresetInstantSave.Value}");
 
-                if (preset.ColorIndex >= 0 && _colorsPanel != null && _cells != null && _colorSelected != null)
+                if (preset.ColorIndex >= 0)
                 {
-                    object panel = _colorsPanel.GetValue(window);
-                    if (!Reflect.IsNull(panel) && _cells.GetValue(panel) is Array cells && preset.ColorIndex < cells.Length)
+                    var cells = window._colorsPanel == null ? null : window._colorsPanel._cells;
+                    if (cells != null && preset.ColorIndex < cells.Length)
                     {
-                        _colorSelected.Invoke(window, new[] { cells.GetValue(preset.ColorIndex), (object)preset.ColorIndex });
+                        window.ColorSelectedHandler(cells[preset.ColorIndex], preset.ColorIndex);
                     }
                 }
 
                 if (Settings.PresetInstantSave.Value)
                 {
-                    _save.Invoke(window, null);
+                    window.Save();
                 }
             }
             catch (Exception e)
@@ -328,18 +287,17 @@ namespace Nalasmalssami.Features
         /// <summary>상태 기록용: 창·버튼 줄의 크기와 화면 위치(버튼이 화면 밖으로 나갔는지 확인).</summary>
         internal static string DescribeState()
         {
-            if (_bar == null || Reflect.IsNull(_barWindow))
+            if (_bar == null || _barWindow == null)
             {
                 return "버튼 줄 없음";
             }
 
             var windowRect = _barWindow.GetComponent<RectTransform>();
             var barRect = _bar.GetComponent<RectTransform>();
-            var corners = new Vector3[4];
-            barRect.GetWorldCorners(corners);
-            string sizes = string.Join(" ", Buttons.ConvertAll(b => b.rect == null ? "?" : $"{b.rect.rect.width:0}x{b.rect.rect.height:0}"));
+            barRect.GetWorldCorners(Corners);
+            string sizes = string.Join(" ", Buttons.ConvertAll(b => b.Rect == null ? "?" : $"{b.Rect.rect.width:0}x{b.Rect.rect.height:0}"));
             return $"창 크기={windowRect.rect.width:0}x{windowRect.rect.height:0}, 버튼 줄 크기={barRect.rect.width:0}x{barRect.rect.height:0}, " +
-                   $"버튼 줄 월드 좌표 왼쪽아래={corners[0]} 오른쪽위={corners[2]}, 화면={Screen.width}x{Screen.height}, 버튼들=[{sizes}]";
+                   $"버튼 줄 월드 좌표 왼쪽아래={Corners[0]} 오른쪽위={Corners[2]}, 화면={Screen.width}x{Screen.height}, 버튼들=[{sizes}]";
         }
 
         private static void Destroy()

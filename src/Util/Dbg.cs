@@ -40,5 +40,16 @@ namespace Nalasmalssami.Util
         }
 
         public static void ResetLimits() => Counts.Clear();
+
+        private static readonly HashSet<string> Errored = new HashSet<string>();
+
+        /// <summary>같은 곳의 오류는 한 번만 Error로 남긴다(매 프레임·아이템 칸마다 도는 곳용).</summary>
+        public static void Error(string area, System.Exception e)
+        {
+            if (Errored.Add(area))
+            {
+                Plugin.Log.LogError($"[{area}] 오류(이후 같은 곳 오류는 생략): {e}");
+            }
+        }
     }
 }

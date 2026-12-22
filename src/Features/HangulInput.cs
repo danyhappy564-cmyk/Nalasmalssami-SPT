@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using System.Text.RegularExpressions;
+using EFT.InventoryLogic;
+using EFT.UI;
 using HarmonyLib;
 using Nalasmalssami.Util;
+using TMPro;
 using UnityEngine;
+using Regex = Il2CppSystem.Text.RegularExpressions.Regex;
 
 namespace Nalasmalssami.Features
 {
@@ -18,6 +20,7 @@ namespace Nalasmalssami.Features
     ///
     /// 해결: 태그 창이 열릴 때(Show 직전) 그 입력 칸 하나의 _validator/_replacer만
     /// "게임 기본 목록 + 한글 범위"로 바꿔 끼운다. 닉네임 칸 등 다른 입력 칸은 건드리지 않는다.
+    /// 정규식은 게임 쪽(Il2CppSystem) Regex로 만들어야 게임 코드가 쓸 수 있다.
     /// </summary>
     internal static class HangulInput
     {
@@ -28,29 +31,19 @@ namespace Nalasmalssami.Features
         // 가나(3040–30FF), CJK 기호(3000–303F), 한자(4E00–9FFF, 3400–4DBF), 전각 문자(FF00–FFEF)
         private const string CjkRanges = @"　-〿぀-ヿ㐀-䶿一-鿿＀-￯";
 
-        private static FieldInfo _tagInput;        // EditTagWindow._tagInput
-        private static FieldInfo _validator;       // ValidationInputField._validator (Regex)
-        private static FieldInfo _replacer;        // ValidationInputField._replacer (Regex)
-        private static FieldInfo _validationType;  // ValidationInputField._validationType (EValidationType)
-        private static MethodInfo _regexFrom;      // ValidationInputField.GetRegexStringFrom(EValidationType)
-        private static MethodInfo _validateCurrent;// ValidationInputField.ValidateCurrentInput()
-        private static PropertyInfo _text;         // TMP_InputField.text
-        private static PropertyInfo _limit;        // TMP_InputField.characterLimit
-        private static PropertyInfo _isFocused;    // TMP_InputField.isFocused
-        private static PropertyInfo _textComponent;// TMP_InputField.textComponent (TMP_Text)
-        private static PropertyInfo _stringPosition;// TMP_InputField.stringPosition (커서 위치, 선택)
-        private static PropertyInfo _charValidation;// TMP_InputField.characterValidation (TMP 자체 글자 검사, 선택)
-
         // TMP 자체 검사 중 한글을 막는 종류(영문·숫자만 받는 Alphanumeric 등)
-        private static readonly HashSet<string> HangulBlockingValidation = new HashSet<string> { "Alphanumeric", "Regex", "EmailAddress" };
+        private static readonly HashSet<TMP_InputField.CharacterValidation> HangulBlockingValidation = new HashSet<TMP_InputField.CharacterValidation>
+        {
+            TMP_InputField.CharacterValidation.Alphanumeric, TMP_InputField.CharacterValidation.Regex, TMP_InputField.CharacterValidation.EmailAddress,
+        };
 
         private static readonly Dictionary<int, int> OriginalLimits = new Dictionary<int, int>();
-        private static readonly Dictionary<int, object> OriginalValidation = new Dictionary<int, object>();
+        private static readonly Dictionary<int, TMP_InputField.CharacterValidation> OriginalValidation = new Dictionary<int, TMP_InputField.CharacterValidation>();
         private static bool _gameSettingsLogged;
 
         /// <summary>지금 열려 있는 태그 창과 그 입력 칸(없으면 null).</summary>
-        internal static object CurrentWindow { get; private set; }
-        private static object _currentInput;
+        internal static EditTagWindow CurrentWindow { get; private set; }
+        private static ValidationInputField _currentInput;
 
         private static IMECompositionMode? _imeBefore;
 
@@ -60,62 +53,31 @@ namespace Nalasmalssami.Features
 
         public static string Enable()
         {
-            Type window = Reflect.Type("EFT.UI.EditTagWindow");
-            Type field = Reflect.Type("EFT.UI.ValidationInputField");
-            Type tagComponent = Reflect.Type("EFT.InventoryLogic.TagComponent");
-            if (window == null || field == null || tagComponent == null)
+            var show = AccessTools.Method(typeof(EditTagWindow), nameof(EditTagWindow.Show), new[] { typeof(TagComponent) });
+            var save = AccessTools.Method(typeof(EditTagWindow), nameof(EditTagWindow.Save));
+            var close = AccessTools.Method(typeof(EditTagWindow), nameof(EditTagWindow.Close));
+            if (show == null || save == null || close == null)
             {
-                return "EditTagWindow / ValidationInputField / TagComponent 타입을 찾지 못함(게임 버전 변경?)";
-            }
-
-            _tagInput = Reflect.Field(window, "_tagInput");
-            _validator = Reflect.Field(field, "_validator");
-            _replacer = Reflect.Field(field, "_replacer");
-            _validationType = Reflect.Field(field, "_validationType");
-            _regexFrom = Reflect.MethodByArity(field, "GetRegexStringFrom", 1);
-            _validateCurrent = Reflect.Method(field, "ValidateCurrentInput");
-            _text = Reflect.Prop(field, "text");
-            _limit = Reflect.Prop(field, "characterLimit");
-            _isFocused = Reflect.Prop(field, "isFocused");
-            _textComponent = Reflect.Prop(field, "textComponent");
-            _stringPosition = Reflect.Prop(field, "stringPosition");
-            _charValidation = Reflect.Prop(field, "characterValidation");
-
-            MethodInfo show = Reflect.Method(window, "Show", tagComponent);
-            MethodInfo save = Reflect.Method(window, "Save");
-            MethodInfo close = Reflect.Method(window, "Close");
-
-            string missing = Reflect.Missing(
-                ("EditTagWindow._tagInput", _tagInput),
-                ("EditTagWindow.Show(TagComponent)", show),
-                ("EditTagWindow.Save", save),
-                ("EditTagWindow.Close", close),
-                ("ValidationInputField._validator", _validator),
-                ("ValidationInputField._replacer", _replacer),
-                ("ValidationInputField._validationType", _validationType),
-                ("ValidationInputField.GetRegexStringFrom", _regexFrom),
-                ("TMP_InputField.text", _text),
-                ("TMP_InputField.characterLimit", _limit));
-            if (missing.Length > 0)
-            {
-                return "멤버를 찾지 못함: " + missing;
+                return "EditTagWindow.Show/Save/Close 를 찾지 못함(게임 버전 변경?)";
             }
 
             // Show 앞(prefix): 입력 칸에 원래 태그 글자가 들어가기 "전에" 검사 규칙을 바꿔야
             // 이미 한글로 달린 태그를 다시 열었을 때도 지워지지 않는다.
-            Plugin.Harmony.Patch(show, prefix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPrefix)));
-            Plugin.Harmony.Patch(save, prefix: new HarmonyMethod(typeof(HangulInput), nameof(SavePrefix)));
-            Plugin.Harmony.Patch(close, postfix: new HarmonyMethod(typeof(HangulInput), nameof(ClosePostfix)));
+            // Show 뒤(postfix): 게임 Show가 최대 글자 수를 자기 값으로 다시 정하므로 사용자 값은 그 뒤에 한 번 더 넣는다.
+            ModuleHooks.Patch(show, prefix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPrefix)),
+                postfix: new HarmonyMethod(typeof(HangulInput), nameof(ShowPostfix)));
+            ModuleHooks.Patch(save, prefix: new HarmonyMethod(typeof(HangulInput), nameof(SavePrefix)));
+            ModuleHooks.Patch(close, postfix: new HarmonyMethod(typeof(HangulInput), nameof(ClosePostfix)));
 
             // 창이 열린 채로 F12에서 바꿔도 바로 적용
             Settings.OnChanged(() =>
             {
                 try
                 {
-                    if (!Reflect.IsNull(_currentInput))
+                    if (_currentInput != null)
                     {
                         Apply(_currentInput);
-                        _validateCurrent?.Invoke(_currentInput, null);
+                        _currentInput.ValidateCurrentInput();
                     }
 
                     if (!Settings.HangulEnabled.Value || !Settings.ForceIme.Value)
@@ -132,12 +94,12 @@ namespace Nalasmalssami.Features
             return null;
         }
 
-        public static void ShowPrefix(object __instance)
+        public static void ShowPrefix(EditTagWindow __instance)
         {
             try
             {
                 CurrentWindow = __instance;
-                _currentInput = _tagInput.GetValue(__instance);
+                _currentInput = __instance._tagInput;
                 Apply(_currentInput);
                 _lastText = null;
                 _lastComposition = null;
@@ -146,9 +108,9 @@ namespace Nalasmalssami.Features
                     Dbg.Log("태그 창", "열림 — " + DescribeState());
                 }
 
-                if (!Reflect.IsNull(_currentInput) && _textComponent != null)
+                if (_currentInput != null)
                 {
-                    HangulFont.Ensure(_textComponent.GetValue(_currentInput, null));
+                    HangulFont.Ensure(_currentInput.textComponent);
                 }
             }
             catch (Exception e)
@@ -158,14 +120,14 @@ namespace Nalasmalssami.Features
         }
 
         /// <summary>입력 칸 하나의 허용 문자 규칙과 최대 글자 수를 현재 설정대로 다시 만든다.</summary>
-        private static void Apply(object input)
+        private static void Apply(ValidationInputField input)
         {
-            if (Reflect.IsNull(input))
+            if (input == null)
             {
                 return;
             }
 
-            string gameSet = _regexFrom.Invoke(null, new[] { _validationType.GetValue(input) }) as string ?? string.Empty;
+            string gameSet = ValidationInputField.GetRegexStringFrom(input._validationType) ?? string.Empty;
 
             Regex validator, replacer;
             if (!Settings.HangulEnabled.Value)
@@ -196,33 +158,33 @@ namespace Nalasmalssami.Features
                 replacer = new Regex("[^" + allowed + "]");
             }
 
-            _validator.SetValue(input, validator);
-            _replacer.SetValue(input, replacer);
+            input._validator = validator;
+            input._replacer = replacer;
 
-            int id = ((UnityEngine.Object)input).GetInstanceID();
+            int id = input.GetInstanceID();
             ApplyLimit(input, id);
             ApplyTmpValidation(input, id);
 
             if (!_gameSettingsLogged)
             {
                 _gameSettingsLogged = true;
-                Plugin.Log.LogInfo($"[한글 입력] 태그 칸 게임 설정 — 허용 규칙: {_validationType.GetValue(input)} [{gameSet}], " +
-                                   $"TMP 검사: {(OriginalValidation.TryGetValue(id, out object v) ? v : "?")}, 최대 글자 수: {OriginalLimits[id]}");
+                Plugin.Log.LogInfo($"[한글 입력] 태그 칸 게임 설정 — 허용 규칙: {input._validationType} [{gameSet}], " +
+                                   $"TMP 검사: {OriginalValidation[id]}, 최대 글자 수: {OriginalLimits[id]}");
             }
         }
 
-        private static void ApplyLimit(object input, int id)
+        private static void ApplyLimit(ValidationInputField input, int id)
         {
             if (!OriginalLimits.TryGetValue(id, out int original))
             {
-                original = (int)_limit.GetValue(input, null);
+                original = input.characterLimit;
                 OriginalLimits[id] = original;
             }
 
             int wanted = Settings.MaxLength.Value > 0 ? Settings.MaxLength.Value : original;
-            if ((int)_limit.GetValue(input, null) != wanted)
+            if (input.characterLimit != wanted)
             {
-                _limit.SetValue(input, wanted, null);
+                input.characterLimit = wanted;
             }
         }
 
@@ -231,26 +193,20 @@ namespace Nalasmalssami.Features
         /// 그런 종류면 한글 허용 중에만 None(검사 안 함)으로 바꾸고, 끄면 원래대로 돌린다.
         /// 실제 허용 문자는 위의 정규식이 계속 관리하므로 아무 글자나 들어가지는 않는다.
         /// </summary>
-        private static void ApplyTmpValidation(object input, int id)
+        private static void ApplyTmpValidation(ValidationInputField input, int id)
         {
-            if (_charValidation == null)
+            if (!OriginalValidation.TryGetValue(id, out var original))
             {
-                return;
-            }
-
-            if (!OriginalValidation.TryGetValue(id, out object original))
-            {
-                original = _charValidation.GetValue(input, null);
+                original = input.characterValidation;
                 OriginalValidation[id] = original;
             }
 
-            bool blocks = original != null && HangulBlockingValidation.Contains(original.ToString());
-            object wanted = Settings.HangulEnabled.Value && blocks
-                ? Enum.Parse(_charValidation.PropertyType, "None")
+            var wanted = Settings.HangulEnabled.Value && HangulBlockingValidation.Contains(original)
+                ? TMP_InputField.CharacterValidation.None
                 : original;
-            if (wanted != null && !Equals(_charValidation.GetValue(input, null), wanted))
+            if (input.characterValidation != wanted)
             {
-                _charValidation.SetValue(input, wanted, null);
+                input.characterValidation = wanted;
             }
         }
 
@@ -258,7 +214,7 @@ namespace Nalasmalssami.Features
         /// 한글 입력기는 마지막 글자를 "조합 중"(밑줄) 상태로 들고 있다. 그 상태에서 저장을 누르면
         /// 입력 칸 text에는 아직 그 글자가 없어서 한 글자가 사라질 수 있다 → 저장 직전에 붙여 준다.
         /// </summary>
-        public static void SavePrefix(object __instance)
+        public static void SavePrefix(EditTagWindow __instance)
         {
             try
             {
@@ -268,31 +224,28 @@ namespace Nalasmalssami.Features
                 }
 
                 string composing = Input.compositionString;
-                object input = _tagInput.GetValue(__instance);
-                Dbg.Log("태그 창", $"저장 누름 — 입력 칸 글자='{(Reflect.IsNull(input) ? "?" : _text.GetValue(input, null))}', 조합 중 글자='{composing}'");
-                if (string.IsNullOrEmpty(composing) || Reflect.IsNull(input))
+                ValidationInputField input = __instance._tagInput;
+                Dbg.Log("태그 창", $"저장 누름 — 입력 칸 글자='{(input == null ? "?" : input.text)}', 조합 중 글자='{composing}'");
+                if (string.IsNullOrEmpty(composing) || input == null)
                 {
                     return;
                 }
 
                 // Unity 입력기 규칙: compositionString이 비어 있지 않다 = 아직 확정 안 됨 = text에 없음.
                 // 커서 위치(stringPosition)에 끼워 넣고, 못 읽으면 끝에 붙인다.
-                string text = _text.GetValue(input, null) as string ?? string.Empty;
-                int at = text.Length;
-                if (_stringPosition != null && _stringPosition.GetValue(input, null) is int pos && pos >= 0 && pos <= text.Length)
-                {
-                    at = pos;
-                }
+                string text = input.text ?? string.Empty;
+                int pos = input.stringPosition;
+                int at = pos >= 0 && pos <= text.Length ? pos : text.Length;
 
                 string merged = text.Insert(at, composing);
-                int limit = (int)_limit.GetValue(input, null);
+                int limit = input.characterLimit;
                 if (limit > 0 && merged.Length > limit)
                 {
                     merged = merged.Substring(0, limit);
                 }
 
-                _text.SetValue(input, merged, null);
-                Dbg.Log("태그 창", $"조합 중 글자 붙여서 저장: '{text}' + '{composing}' → '{_text.GetValue(input, null)}'");
+                input.text = merged;
+                Dbg.Log("태그 창", $"조합 중 글자 붙여서 저장: '{text}' + '{composing}' → '{input.text}'");
             }
             catch (Exception e)
             {
@@ -300,9 +253,25 @@ namespace Nalasmalssami.Features
             }
         }
 
-        public static void ClosePostfix(object __instance)
+        public static void ShowPostfix(EditTagWindow __instance)
         {
-            if (ReferenceEquals(__instance, CurrentWindow))
+            try
+            {
+                var input = __instance?._tagInput;
+                if (input != null && Settings.MaxLength.Value > 0 && input.characterLimit != Settings.MaxLength.Value)
+                {
+                    input.characterLimit = Settings.MaxLength.Value;
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError("[한글 입력] 최대 글자 수 적용 실패: " + e);
+            }
+        }
+
+        public static void ClosePostfix(EditTagWindow __instance)
+        {
+            if (CurrentWindow != null && __instance != null && CurrentWindow.Pointer == __instance.Pointer)
             {
                 Dbg.Log("태그 창", "닫힘");
                 CurrentWindow = null;
@@ -313,31 +282,18 @@ namespace Nalasmalssami.Features
 
         /// <summary>
         /// 매 프레임: 태그 입력 칸에 커서가 있으면 IME 조합을 켠다. TMP 입력 칸도 포커스 때 켜지만
-        /// 게임이 다른 곳에서 끄는 경우가 있어 한/영 전환이 안 될 수 있다(미검증 — 안전장치).
+        /// 게임이 다른 곳에서 끄는 경우가 있어 한/영 전환이 안 될 수 있다(안전장치).
         /// </summary>
         public static void Tick()
         {
-            if (Reflect.IsNull(_currentInput))
+            if (_currentInput == null)
             {
+                _currentInput = null; // 파괴된 래퍼도 놓는다
                 RestoreIme(); // 창이 Close 없이 사라진 경우(장면 전환 등)에도 원래대로
                 return;
             }
 
-            if (_isFocused == null)
-            {
-                return;
-            }
-
-            bool focused;
-            try
-            {
-                focused = (bool)_isFocused.GetValue(_currentInput, null);
-            }
-            catch
-            {
-                return;
-            }
-
+            bool focused = _currentInput.isFocused;
             if (Dbg.On)
             {
                 WatchTyping(focused);
@@ -350,23 +306,16 @@ namespace Nalasmalssami.Features
 
             if (focused && Input.imeCompositionMode != IMECompositionMode.On)
             {
-                if (_imeBefore == null)
-                {
-                    _imeBefore = Input.imeCompositionMode;
-                }
-
+                _imeBefore ??= Input.imeCompositionMode;
                 Dbg.Log("입력기", $"IME 강제 켬 (이전: {Input.imeCompositionMode})");
                 Input.imeCompositionMode = IMECompositionMode.On;
             }
         }
 
-        /// <summary>
-        /// 디버그: 글자나 조합 중 글자가 바뀔 때마다 기록 — "한글을 쳤는데 지워진다"면
-        /// 조합 중 글자는 보이는데 확정 뒤 입력 칸 글자에 안 남는 모습이 그대로 찍힌다.
-        /// </summary>
+        /// <summary>디버그: 글자나 조합 중 글자가 바뀔 때마다 기록.</summary>
         private static void WatchTyping(bool focused)
         {
-            string text = _text.GetValue(_currentInput, null) as string ?? string.Empty;
+            string text = _currentInput.text ?? string.Empty;
             string composition = Input.compositionString ?? string.Empty;
             if (text == _lastText && composition == _lastComposition)
             {
@@ -384,15 +333,15 @@ namespace Nalasmalssami.Features
         /// <summary>상태 기록용: 지금 열린 태그 칸의 규칙·글자 수·입력기 상태.</summary>
         internal static string DescribeState()
         {
-            if (Reflect.IsNull(_currentInput))
+            ValidationInputField input = _currentInput;
+            if (input == null)
             {
                 return "열린 태그 창 없음";
             }
 
-            object input = _currentInput;
-            return $"허용 규칙='{_validator.GetValue(input)}', 게임 플래그={_validationType.GetValue(input)}, " +
-                   $"최대 글자={_limit.GetValue(input, null)}, TMP 검사={(_charValidation != null ? _charValidation.GetValue(input, null) : "?")}, " +
-                   $"글자='{_text.GetValue(input, null)}', 포커스={(_isFocused != null ? _isFocused.GetValue(input, null) : "?")}, " +
+            return $"허용 규칙='{input._validator?.ToString()}', 게임 플래그={input._validationType}, " +
+                   $"최대 글자={input.characterLimit}, TMP 검사={input.characterValidation}, " +
+                   $"글자='{input.text}', 포커스={input.isFocused}, " +
                    $"IME={Input.imeCompositionMode}(강제 전 값: {(_imeBefore?.ToString() ?? "없음")})";
         }
 

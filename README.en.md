@@ -3,143 +3,101 @@
   <a href="README.en.md"><img alt="English (this page)" src="https://img.shields.io/badge/English-This%20page-1f6feb?style=for-the-badge"></a>
 </p>
 
-# 나랏말싸미 (Nalasmalssami) — Korean item tag input for SPT 4.1
+# Nalasmalssami (나랏말싸미): Korean text in item tags
 
----
+**Built for SPT 5.0**
 
-### ⚠️ IMPORTANT NOTICE / DISCLAIMER
+On SPT 4.1, use the [previous release (1.1.5)](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/releases/tag/1.1.5). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/Nalasmalssami-SPT/tree/refs/heads/4.1).
 
-**Original Works:**
+Lets you type Korean in item tags, and makes tags easier to read, color and search. Client only, no server mod.
 
-1. **FalconPilot** — SPT Tag over name
-   - Repository: [FalconPilot/spt-tag-over-name](https://github.com/FalconPilot/spt-tag-over-name)
-2. **acidphantasm** — More Tag Colours
-   - Repository: [acidphantasm/acidphantasm-moretagcolours](https://github.com/acidphantasm/acidphantasm-moretagcolours)
+**Changelog** lives in the [`changelog/`](changelog/) folder. Per-release summaries: [Releases](../../releases).
 
-- **License:** 나랏말싸미 MIT (Copyright (c) 2026 R_F). Both sources of incorporated code are also MIT — FalconPilot (c) 2026, acidphantasm (c) 2025. Full notices: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)
-
-1. **Reflection & Take-Downs:** I deeply reflect on the ECOT incident. As an AI-assisted "vibe coder," I will immediately delete files if the original authors ask.
-2. **No Re-Distribution:** These ported builds are unverified, temporary fixes. Please do NOT re-upload or share them anywhere else.
-3. **Do Not Pester Original Authors:** Never report bugs or pester original modders regarding issues from my unofficial ports.
-4. **Full Credit & Respect:** I will always credit original creators on GitHub and prioritize their decisions above all else.
-5. **Support Original Creators:** Instead of using my ports, please visit the original authors' Forge pages to leave kind words or tips.
-
----
-
-## Changelog
-
-The full changelog (10 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
-
----
-
-## What this mod does
+## What it does
 
 | Feature | Description | Source |
 |---|---|---|
-| **Korean tag input** | Allows Korean text in item tags (the core feature) | Original |
-| Korean font fallback | Adds a fallback Korean font when Korean appears as boxes (□) | Original |
-| Preserve the character being composed | Keeps the final character from disappearing when you save while it is underlined (still being composed) | Original |
-| Force-enable the input method | A safeguard for when Korean/English input switching does not work in the tag field | Original |
-| Adjustable character limit | Changes the tag character limit (0 = game default) | Original |
-| **Tag over name** | Hides the item's short name when a tag is present so the tag is not cut off | [FalconPilot / spt-tag-over-name](https://github.com/FalconPilot/spt-tag-over-name) |
-| **More tag colors** | Expands tag colors from 7 to 18 + 9 shades of gray; customize colors in F12 | [acidphantasm / acidphantasm-moretagcolours](https://github.com/acidphantasm/acidphantasm-moretagcolours) |
-| Color picker safeguard | Prevents the tag window from failing to open after removing a mod that provides more colors | Original |
-| **Automatic tag text contrast** | Uses black text on bright bars (yellow, light gray, etc.) | Original |
-| **Tag preset buttons** | Buttons such as "팔 것" (Sell) and "퀘템" (Quest item) below the tag window — click to fill in text and color | Original |
-| **Search stash by tag** | Finds tag text in the stash search (magnifying glass) window too. Use something like `#팔` to search tags only | Original |
-| **Tag text size, weight, style, and position** | Makes Korean easier to read in small cells | Original |
+| **Korean tag input** | Type Korean in item tags (the main feature) | Original |
+| Korean font fallback | Adds a Korean font if Korean shows as empty boxes | Original |
+| Keep the last letter | Saves the letter you are still composing instead of dropping it | Original |
+| Force the input method on | Safety net for when you cannot switch between Korean and English | Original |
+| Maximum length | Changes the tag length limit (0 = game default) | Original |
+| **Tag over name** | Hides the item's short name when it has a tag, so the tag is not cut off | [FalconPilot / spt-tag-over-name](https://github.com/FalconPilot/spt-tag-over-name) |
+| **More tag colors** | 18 colors plus 9 grays instead of 7, all editable in F12 | [acidphantasm / acidphantasm-moretagcolours](https://github.com/acidphantasm/acidphantasm-moretagcolours) |
+| Color picker safety | Keeps the tag window working after you remove a mod that added colors | Original |
+| **Automatic text contrast** | Black text on bright tag colors | Original |
+| **Tag presets** | Buttons that fill in the text and color with one click | Original |
+| **Search by tag** | The stash search also finds tag text. `#sell` searches tags only | Original |
+| **Text size, weight, style, position** | Keeps Korean readable in small cells | Original |
 
-### Why Korean input did not work (the cause)
+## Install
 
-The game's tag field (`ValidationInputField` — an input field that validates text) removes characters
-outside its allowlist whenever the text changes. Its list mainly allows English letters and numbers, so Korean disappeared immediately.
-나랏말싸미 adds Korean to this list **only for the tag window's input field** (other fields, such as nicknames, are unchanged).
+1. Extract `Nalasmalssami-2.0.0.zip` into your SPT folder. It adds `BepInEx\plugins\Nalasmalssami\Nalasmalssami.dll`.
+2. There is no server mod.
 
-## Installation
+## F12 settings (applied right away)
 
-1. Extract `Nalasmalssami-1.1.5.zip` into the SPT folder (`E:\SPT 4.1`) → `BepInEx\plugins\Nalasmalssami\Nalasmalssami.dll`
-2. There is no server mod (client only).
+The setting names in F12 are in Korean. They are listed here in the same order.
 
-## F12 settings (BepInEx Configuration Manager; changes apply immediately)
-
-| Category | Setting | Default | Description |
+| Group | Setting | Default | Description |
 |---|---|---|---|
-| 0. 정보 (Information) | 원본 모드 감지 (Original mod detection) | — | Whether the two original mods are installed (read only) |
-| | 디버그 로그 (Debug logging) | Off | Logs each action to LogOutput.log as `[디버그]` lines. Enable only when reporting a problem |
-| | 지금 상태 기록 (1회) (Log current state once) | Off | Logs each feature's enabled/failed state, settings, input method, and open windows once, then turns itself off |
-| 1. 한글 입력 (Korean input) | 한글 태그 입력 허용 (Allow Korean tag input) | On | Turning it off restores the game's default rules |
-| | 허용 문자 범위 (Allowed character range) | 한글 (Korean) | `한글` (Korean) / `한글 + 일본어·한자` (Korean + Japanese/Chinese characters) / `모든 문자` (All characters; excludes control characters only) |
-| | 최대 글자 수 (Maximum characters) | 0 | 0 = game default, up to 64 |
-| | 입력기(IME) 강제 켜기 (Force-enable IME) | On | Only while the tag field has focus |
-| | 저장 시 조합 중인 글자 살리기 (Preserve the character being composed when saving) | On | |
-| | 한글 글꼴 보강 (Korean font fallback) | On | Uses an in-game Korean font, or Windows '맑은 고딕' (Malgun Gothic) if none is available |
-| 2. 태그를 이름 위에 (Tag over name) | 태그 있으면 아이템 이름 숨기기 (Hide item name when tagged) | On | Applies immediately here; the original required reopening the inventory |
-| 3. 태그 색상 확장 (More tag colors) | 태그 색상 확장 사용 (Enable more tag colors) | On | Turning it off restores the game's 7 default colors |
-| | 회색 9단계 포함 (Include 9 shades of gray) | On | Whether to show gray shades in the color picker |
-| | 태그 창 크게 (Larger tag window) | On | 450×260 |
-| | 색 01 ~ 색 18 (Color 01–Color 18) | Same as original | Color changes also update inventory tags immediately |
-| 4. 태그 글자 모양 (Tag text appearance) | 태그 글자색 자동 대비 (Automatic tag text contrast) | On | Black text on bright bars. All 7 default game colors keep white text |
-| | 검은 글씨 기준 밝기 (Brightness threshold for black text) | 0.5 | At the default, colors 2·3·4·5 and the 4 lightest gray shades use black text |
-| | 태그 글자 크기 (Tag text size) | 1.0 | 0.7 ~ 1.5× |
-| | 태그 한글 모양 (Korean tag text style) | 깔끔하게 (테두리 없음) (Clean, no outline) | `이름 글자처럼 (테두리)` (Like item names, outlined) uses the same outlined text as item names (looks thicker) |
-| | 태그 글자 굵기 (Tag text weight) | 게임 기본 (Game default) | `굵게` (Bold) / `안 굵게` (Not bold) force bold on/off |
-| | 태그 글자 위치 (좌우) (Tag text position, horizontal) | 0 | -10 ~ 10 pixels; + = right. Moves only the text, leaving the bar in place |
-| | 태그 글자 위치 (위아래) (Tag text position, vertical) | 0 | -10 ~ 10 pixels; + = up |
-| 5. 태그 프리셋 (Tag presets) | 태그 프리셋 버튼 (Tag preset buttons) | On | |
-| | 프리셋 목록 (Preset list) | `팔 것=1, 퀘템=3, 보관=6, 은신처=4, 수리=2` | Comma-separated; `=색번호` (=color number) is optional (color number 1 = F12 '색 01' (Color 01)). Up to 10 presets |
-| | 누르면 바로 저장 (Save on click) | Off | Saves and closes the window immediately when clicked |
-| | 버튼 위치 (Button position) | 창 아래 (Below window) | `창 아래` (Below window) / `창 위` (Above window) — change this if buttons go off-screen |
-| 6. 태그 검색 (Tag search) | 태그로 창고 검색 (Search stash by tag) | On | Matches the search term in item names or tags. `#검색어` (#search term) = tags only |
+| 0. Info | Original mods detected | - | Shows whether the two original mods are installed (read only) |
+| | Debug log | Off | Writes each step to LogOutput.log. Turn on only when reporting a problem |
+| | Record current state (once) | Off | Records settings and open windows once, then turns itself off |
+| 1. Korean input | Allow Korean tag input | On | Off uses the game's own rule, which also allows Korean in SPT 5.0 |
+| | Allowed characters | Korean | Korean / Korean + Japanese and Chinese / everything except control characters |
+| | Maximum length | 0 | 0 = game default, up to 64 |
+| | Force the input method on | On | Only while the cursor is in the tag box |
+| | Keep the letter being composed when saving | On | |
+| | Korean font fallback | On | Uses the game's Korean font, or Malgun Gothic from Windows |
+| 2. Tag over name | Hide the item name when it has a tag | On | |
+| 3. More tag colors | Use more tag colors | On | Off gives the 7 game colors |
+| | Include 9 grays | On | |
+| | Larger tag window | On | 450×260 |
+| | Color 01 to 18 | Same as the original mod | Changes show in the inventory right away |
+| 4. Tag text | Automatic contrast | On | |
+| | Brightness that switches to black text | 0.5 | |
+| | Text size | 1.0 | 0.7 to 1.5 |
+| | Korean text style | Clean (no outline) | The other choice adds the same outline as item names |
+| | Text weight | Game default | Force bold or regular |
+| | Horizontal / vertical position | 0 / 0 | -10 to 10 pixels |
+| 5. Tag presets | Preset buttons | On | |
+| | Preset list | `팔 것=1, 퀘템=3, 보관=6, 은신처=4, 수리=2` | Separated by commas, `=number` picks the color. Up to 10 |
+| | Save on click | Off | Saves and closes the window as soon as you click a preset |
+| | Button position | Below the window | Or above |
+| 6. Tag search | Search the stash by tag | On | |
 
-- Korean input settings and the preset list update immediately even while the tag window is open. The color picker's color list updates after reopening the tag window.
-- Changing "태그로 창고 검색" (Search stash by tag) while the search window is open recalculates results immediately.
-- If a preset's color number is absent from the current color picker (for example, 8 or higher with expanded colors off), only its text is inserted.
+## With the original mods
 
-## Using it with the original mods
+- If TagOverName is installed, this mod turns off its own "tag over name" and lets the original handle it.
+- If MoreTagColours is installed, this mod turns off its own extra colors. The color numbers match, so your tags keep their colors.
 
-The mod is designed to avoid conflicts when the original mods are installed separately.
+## Good to know
 
-- **If TagOverName is installed** → 나랏말싸미's "태그를 이름 위에" (Tag over name) turns off automatically and the original handles it.
-- **If MoreTagColours is installed** → 나랏말싸미's "태그 색상 확장" (More tag colors) turns off automatically and the original handles it.
-- Disabled features appear in F12 as `(원본 모드 사용 중 — 꺼짐)` (Original mod in use — disabled) and cannot be changed. You can also check `0. 정보 → 원본 모드 감지` (Information → Original mod detection).
-- Korean input, font fallback, the color picker safeguard, text appearance, presets, and tag search always work because they are not features of the originals. Text contrast uses the actual bar color, so it also works with MoreTagColours colors.
-- Color numbering and defaults match MoreTagColours, so the same tags keep the same colors when switching between the two mods.
+- Tag colors are saved as numbers. If you remove the mod, tags using color 8 or above show as color 1. They return to their own color when you install it again.
+- Korean tags stay in your profile after you remove the mod.
 
-## Notes
+## Tested
 
-- Tag colors are saved in the profile as numbers. Disabling expanded colors or removing the mod makes tags using color 8 or higher appear as color 1 (their text and color numbers remain, so re-enabling restores their colors).
-- Korean tags are saved unchanged in the profile. Removing the mod leaves their text intact and visible, but reopening the tag window may let the game's default rules erase the Korean text.
-- With `모든 문자` (All characters), characters missing from the font, such as emoji, may appear as boxes.
+2.0.0 on SPT 5.0, in automated in-game tests: typing and saving Korean tags, maximum length, colors, presets and tag search.
 
-## Verification status
+## Reporting a problem
 
-- `dotnet build` succeeded (0 warnings) — Linux container, BepInEx 5.4.23.2 + Unity 2021.3 references.
-- Game class/member names were checked against decompiled SPT 4.1 `Assembly-CSharp.dll`.
-- The allowed-character regex had 0 pattern errors across 2,000 combinations of game flags; Korean passed, including individual letters during composition.
-- 1.1.0 additions: decompiled member names checked (save button, color picker slots, stash search `CheckItem`, etc.); preset parsing and contrast threshold calculations tested.
-- 1.1.1 in-game checks (user testing): Korean input/saving, Korean tags in the item details window, and other features worked. Only Korean in inventory cell tags was invisible → still invisible after the 1.1.2 font replacement (user confirmed) → detailed diagnostic logging added in 1.1.3 → 1.1.2 logs confirmed it was not a font issue → changed cell overflow handling in 1.1.4 → **in-game confirmation: Korean displays correctly in cell tags** (creator testing, both short and long tags). 1.1.5 changes (fixed text weight, style, and position settings) have not yet been checked in-game.
+1. In F12, group 0, turn on the debug log.
+2. Repeat the problem once.
+3. With the tag window open, tick "Record current state (once)".
+4. Send `BepInEx/LogOutput.log`, then turn the debug log off.
 
-## If something goes wrong (how to report it)
-
-1. F12 → `0. 정보` (Information) → enable **디버그 로그 (Debug logging)**
-2. Reproduce the problem once (for example: open the tag window, enter Korean → save; click a preset; search `#태그`)
-3. With the tag window open, check **지금 상태 기록 (1회) (Log current state once)**
-4. Send `BepInEx/LogOutput.log` — it contains `[디버그]` and `나랏말싸미 … 상태 기록` (state log) lines
-5. Turn debug logging off afterward (each input adds lines; recurring types are automatically capped)
-
-## Build it yourself
+## Build
 
 ```
-dotnet build -c Release            # 기본 SPT 경로: E:\SPT 4.1
-dotnet build -c Release -p:SPTPath="D:\SPT"
+dotnet build -c Release
 ```
 
-Building copies the plugin directly to `BepInEx\plugins\Nalasmalssami\` and creates `release\Nalasmalssami-1.1.5.zip`.
-Game assemblies (`Assembly-CSharp`, TextMeshPro) are not referenced; members are found by name. If a game update changes a name,
-only the affected feature turns off and a log entry is written.
+Needs the .NET SDK 10. The game itself is not required. The result is `release\Nalasmalssami-2.0.0.zip`.
 
 ## Credits
 
-- **FalconPilot** — [SPT Tag over name](https://github.com/FalconPilot/spt-tag-over-name) (MIT). Behavior and code in `src/Features/TagOverName.cs`.
-- **acidphantasm** — [More Tag Colours](https://github.com/acidphantasm/acidphantasm-moretagcolours) (MIT). Color palette expansion and default colors in `src/Features/TagColours.cs`.
-- 나랏말싸미 — R_F
+- **FalconPilot**: [SPT Tag over name](https://github.com/FalconPilot/spt-tag-over-name) (MIT)
+- **acidphantasm**: [More Tag Colours](https://github.com/acidphantasm/acidphantasm-moretagcolours) (MIT)
+- Nalasmalssami: R_F
